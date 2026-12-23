@@ -1,0 +1,2175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Sudoku ′</title>
+  <style>
+    /* Reset & native iOS / Windows system font stack (zero external dependencies so file:/// loads in <1ms) */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      overflow: hidden;
+      background-color: #161719;
+    }
+
+    /* Light & Dark Theme Tokens matching Mind The Frog Sudoku ′ */
+    :root {
+      --bg-outer: #161719;
+      --bg-app: #f7f7f7;
+      --bg-header: #f7f7f7;
+      --text-header-muted: #5a5d60;
+      --accent-teal: #2563eb;
+      --accent-teal-dark: #1d4ed8;
+
+      /* Checkerboard 3x3 Box Shades (Solid Flat Colors) */
+      --box-light-bg: #c8cfd9;
+      --box-dark-bg: #e4e8ef;
+
+      /* Given vs User Numerals */
+      --cell-given-text: #2f3133;
+      --cell-user-text: #2563eb;
+
+      /* Matching Number Highlight (Charcoal #484A4C with White Text) */
+      --cell-match-bg: #bfdbfe;
+      --cell-match-text: #ffffff;
+
+      /* Selected Cell Highlight */
+      --cell-selected-bg: #1e40af;
+      --cell-selected-text: #ffffff;
+      --cell-selected-empty-bg: rgba(37, 99, 235, 0.11);
+
+      /* Subtle translucent blue row/col highlight in light mode */
+      --cell-peer-light-bg: #c8d4e6;
+      --cell-peer-dark-bg: #c8d4e6;
+
+      /* Conflict / Error State */
+      --cell-error-bg: #fde2e2;
+      --cell-error-text: #c92a2a;
+
+      /* Grid Lines */
+      --grid-line-thin: #c7c9cc;
+      --grid-line-thick: #525559;
+      --grid-line-outer: #1f2226;
+
+      /* Oversized 2x5 Keypad */
+      --keypad-bg: #4b4e52;
+      --keypad-pressed: #383b3e;
+      --keypad-border: #323538;
+      --keypad-text: #ffffff;
+      --keypad-mini-off: #6b7280;
+      --keypad-mini-on: #d1d5db;
+
+      /* Bottom Toolbar & Modals */
+      --footer-bg: #f7f7f7;
+      --footer-disabled: #b0b3b8;
+      --modal-bg: #ffffff;
+      --modal-text: #202224;
+      --modal-subtext: #66696d;
+      --modal-border: #e1e3e6;
+      --modal-hover: #f1f3f5;
+      --note-text: #2563eb;
+    }
+
+    .dark-theme {
+      --bg-outer: #0c0d0f;
+      --bg-app: #121417;
+      --bg-header: #0d0f12;
+      --text-header-muted: #9aa0a6;
+      --accent-teal: #325AEC;
+      --accent-teal-dark: #2547c7;
+
+      /* Checkerboard 3x3 Box Shades in Dark Mode (Box 1 dark, Box 2 lighter) */
+      --box-light-bg: #181b20;
+      --box-dark-bg: #282c34;
+
+      --cell-given-text: #e6e9ef;
+      --cell-user-text: #325AEC;
+
+      --cell-match-bg: rgba(50, 90, 236, 0.18);
+      --cell-match-text: #ffffff;
+
+      --cell-selected-bg: #325AEC;
+      --cell-selected-text: #c9cfd9;
+      --cell-selected-empty-bg: rgba(50, 90, 236, 0.08);
+
+      /* Keep row/column highlight aligned with dark checkerboard shading */
+      --cell-peer-light-bg: #181b20;
+      --cell-peer-dark-bg: #282c34;
+
+      --cell-error-bg: #481d20;
+      --cell-error-text: #ff7b7b;
+
+      --grid-line-thin: #34383f;
+      --grid-line-thick: #525866;
+      --grid-line-outer: #202328;
+
+      --keypad-bg: #111316;
+      --keypad-pressed: #090a0c;
+      --keypad-border: #050607;
+      --keypad-text: #f2f4f7;
+      --keypad-mini-off: #555961;
+      --keypad-mini-on: #a0a6b0;
+
+      --footer-bg: #0d0f12;
+      --footer-disabled: #52565c;
+      --modal-bg: #1f2227;
+      --modal-text: #f0f2f5;
+      --modal-subtext: #9aa0a6;
+      --modal-border: #31353c;
+      --modal-hover: #292d34;
+      --note-text: #325AEC;
+    }
+
+    /* Outer viewport centering */
+    .viewport-wrapper {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background-color: var(--bg-outer);
+    }
+
+    /* Phone-proportioned App Container */
+    .app-shell {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      background-color: var(--bg-app);
+      color: var(--cell-given-text);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow: hidden;
+      transition: background-color 0.18s ease, color 0.18s ease;
+    }
+
+    @media (min-width: 460px) {
+      .app-shell {
+        width: 406px;
+        height: min(94vh, 836px);
+        border-radius: 34px;
+        box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
+        border: 1px solid rgba(130, 135, 142, 0.35);
+      }
+    }
+
+    /* Top Bar */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: calc(30px + env(safe-area-inset-top, 0px)) 14px 10px 14px;
+      background-color: var(--bg-header);
+      color: var(--text-header-muted);
+      flex-shrink: 0;
+    }
+
+    .teal-link-btn {
+      background: none;
+      border: none;
+      padding: 4px 2px;
+      margin: 0;
+      font-family: inherit;
+      font-size: 16px;
+      font-weight: 400;
+      color: var(--accent-teal);
+      cursor: pointer;
+    }
+    .teal-link-btn:active {
+      opacity: 0.65;
+    }
+
+    .top-difficulty {
+      font-size: 15px;
+      font-weight: 400;
+      letter-spacing: -0.01em;
+    }
+
+    .top-timer {
+      font-size: 15px;
+      font-weight: 400;
+      font-variant-numeric: tabular-nums;
+      min-width: 44px;
+      text-align: right;
+    }
+
+    /* 9x9 Sudoku Grid */
+    .board-wrapper {
+      width: 100%;
+      flex: 1 1 auto;
+      min-height: 0;
+      display: flex;
+      align-items: stretch;
+      justify-content: center;
+      margin-bottom: 0;
+    }
+
+    .sudoku-grid {
+      display: grid;
+      grid-template-columns: repeat(9, 1fr);
+      grid-template-rows: repeat(9, 1fr);
+      width: 100%;
+      height: 100%;
+      border-top: 3px solid var(--grid-line-outer);
+      border-bottom: 3px solid var(--grid-line-outer);
+      background-color: var(--grid-line-thin);
+    }
+
+    .sudoku-cell {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background-color: var(--box-light-bg);
+      color: var(--cell-user-text);
+      font-size: clamp(20px, 6vw, 27px);
+      font-weight: 400;
+      line-height: 1;
+      cursor: pointer;
+      border-right: 1px solid var(--grid-line-thin);
+      border-bottom: 1px solid var(--grid-line-thin);
+      transition: background-color 0.08s ease, color 0.08s ease;
+    }
+
+    /* Alternating 3x3 Box Checkerboard Shading (Solid Flat Colors, No Gradient) */
+    .sudoku-cell.box-shade-light {
+      background-color: var(--box-light-bg);
+      background-image: none;
+    }
+    .sudoku-cell.box-shade-dark {
+      background-color: var(--box-dark-bg);
+      background-image: none;
+    }
+
+    /* Crisp 3x3 Box Dividers */
+    .sudoku-cell[data-col="2"],
+    .sudoku-cell[data-col="5"] {
+      border-right: 3px solid var(--grid-line-thick);
+    }
+    .sudoku-cell[data-col="8"] {
+      border-right: none;
+    }
+
+    .sudoku-cell[data-row="2"],
+    .sudoku-cell[data-row="5"] {
+      border-bottom: 3px solid var(--grid-line-thick);
+    }
+    .sudoku-cell[data-row="8"] {
+      border-bottom: none;
+    }
+
+    /* Given (Clue) vs User-Entered Number Styling */
+    .sudoku-cell.is-given {
+      color: var(--cell-given-text);
+      font-weight: 400;
+    }
+    .sudoku-cell.is-user {
+      color: var(--cell-user-text);
+      font-weight: 400;
+    }
+
+    /* Whisper-subtle blue cross-highlight along rows & columns of matching numbers */
+    .sudoku-cell.is-peer.box-shade-light {
+      background-color: var(--box-light-bg);
+      background-image: linear-gradient(rgba(37, 99, 235, 0.04), rgba(37, 99, 235, 0.04));
+    }
+    .sudoku-cell.is-peer.box-shade-dark {
+      background-color: var(--box-dark-bg);
+      background-image: linear-gradient(rgba(37, 99, 235, 0.04), rgba(37, 99, 235, 0.04));
+    }
+    .dark-theme .sudoku-cell.is-peer.box-shade-light {
+      background-color: var(--box-light-bg);
+      background-image: linear-gradient(rgba(50, 90, 236, 0.035), rgba(50, 90, 236, 0.035));
+    }
+    .dark-theme .sudoku-cell.is-peer.box-shade-dark {
+      background-color: var(--box-dark-bg);
+      background-image: linear-gradient(rgba(50, 90, 236, 0.035), rgba(50, 90, 236, 0.035));
+    }
+
+    /* Matching Number Highlight across the Grid: keep numeral color so given vs user-placed stays clear */
+    .sudoku-cell.is-matched {
+      background-color: var(--cell-match-bg) !important;
+      background-image: none !important;
+    }
+    .dark-theme .sudoku-cell.is-matched {
+      background-color: rgba(50, 90, 236, 0.14) !important;
+      background-image: none !important;
+    }
+    .sudoku-cell.is-matched.is-given {
+      color: var(--cell-given-text) !important;
+    }
+    .dark-theme .sudoku-cell.is-matched.is-given {
+      color: #ffffff !important;
+    }
+    .sudoku-cell.is-matched.is-user {
+      color: var(--cell-user-text) !important;
+    }
+
+    /* Active Selected Cell */
+    .sudoku-cell.is-selected-filled {
+      background-color: var(--cell-selected-bg) !important;
+      background-image: none !important;
+      color: var(--cell-selected-text) !important;
+    }
+
+    .sudoku-cell.is-selected-empty {
+      background-color: var(--cell-selected-empty-bg) !important;
+      background-image: none !important;
+      box-shadow: inset 0 0 0 2px var(--accent-teal);
+    }
+    .sudoku-cell.is-selected-empty.has-active-num {
+      background-color: var(--box-light-bg) !important;
+      background-image: none !important;
+      box-shadow: inset 0 0 0 2px #ffffff;
+    }
+    .sudoku-cell.box-shade-dark.is-selected-empty.has-active-num {
+      background-color: var(--box-dark-bg) !important;
+      background-image: none !important;
+      box-shadow: inset 0 0 0 2px #ffffff;
+    }
+
+    /* Conflict / Duplicate Highlight */
+    .sudoku-cell.is-error {
+      background-color: var(--cell-error-bg) !important;
+      background-image: none !important;
+      color: var(--cell-error-text) !important;
+    }
+    .sudoku-cell.is-selected-filled.is-error {
+      background-color: #c92a2a !important;
+      color: #ffffff !important;
+    }
+
+    /* 3x3 Pencil Notes Sub-Grid inside Empty Cells */
+    .notes-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(3, 1fr);
+      width: 100%;
+      height: 100%;
+      padding: 1px;
+    }
+
+    .note-digit {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: clamp(8px, 2.2vw, 10.5px);
+      font-weight: 600;
+      line-height: 1;
+      color: var(--note-text);
+    }
+
+    .note-digit.is-highlighted-note {
+      background-color: rgba(255, 255, 255, 0.16);
+      color: #ffffff !important;
+      border-radius: 3px;
+      font-weight: 700;
+      font-size: clamp(10px, 2.7vw, 13px);
+    }
+
+    /* Oversized 2-Row x 5-Column Number Keypad Flush Below Grid */
+    .keypad-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      grid-template-rows: repeat(2, 1fr);
+      width: 100%;
+      flex: 0 0 auto;
+      height: 118px;
+      background-color: var(--keypad-border);
+      gap: 1px;
+      border-top: 1px solid var(--keypad-border);
+      border-bottom: 1px solid var(--keypad-border);
+    }
+
+    .key-btn {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: none;
+      margin: 0;
+      padding: 0;
+      font-family: inherit;
+      background-color: var(--keypad-bg);
+      color: var(--keypad-text);
+      cursor: pointer;
+      transition: background-color 0.08s ease;
+      overflow: hidden;
+    }
+
+    .key-btn:active {
+      background-color: var(--keypad-pressed);
+    }
+
+    /* Active Selected Number Key on Bottom Keypad (Signature Teal #1E8899) */
+    .key-btn.is-active-key {
+      background-color: var(--accent-teal) !important;
+      color: #ffffff !important;
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.28);
+    }
+
+    /* Completed Digit (All 9 placed) */
+    .key-btn.is-completed .key-numeral {
+      opacity: 0.36;
+    }
+    .key-btn.is-active-key.is-completed .key-numeral {
+      opacity: 0.92;
+    }
+
+    .key-numeral {
+      font-size: clamp(26px, 7.2vw, 34px);
+      font-weight: 400;
+      line-height: 1;
+      margin-top: 8px;
+    }
+
+    /* Miniature 3x3 Box Completion Indicator in Top-Left of Keys 1–9 */
+    .mini-box-indicator {
+      position: absolute;
+      top: 5px;
+      left: 5px;
+      display: grid;
+      grid-template-columns: repeat(3, 3px);
+      grid-template-rows: repeat(3, 3px);
+      gap: 1.25px;
+    }
+
+    .mini-box-dot {
+      background-color: var(--keypad-mini-off);
+      border-radius: 50%;
+    }
+
+    .mini-box-dot.is-present {
+      background-color: var(--keypad-mini-on);
+    }
+
+    .key-btn.is-active-key .mini-box-dot {
+      background-color: #181b20;
+    }
+
+    .key-btn.is-active-key .mini-box-dot.is-present {
+      background-color: #6b7280;
+    }
+
+    /* Miniature "123 / 456 / 789" Badge in Top-Left of Pencil Key */
+    .mini-notes-legend {
+      position: absolute;
+      top: 4px;
+      left: 5px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0 2px;
+      font-size: 7px;
+      font-weight: 600;
+      line-height: 1.05;
+      color: rgba(255, 255, 255, 0.88);
+    }
+
+    /* Bottom Toolbar */
+    .bottom-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 44px;
+      padding: 8px 10px calc(22px + env(safe-area-inset-bottom, 0px)) 10px;
+      background-color: var(--footer-bg);
+      flex-shrink: 0;
+      position: relative;
+      z-index: 5;
+    }
+
+    .footer-group {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .footer-btn {
+      background: none;
+      border: none;
+      margin: 0;
+      padding: 6px 5px;
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 400;
+      color: var(--accent-teal);
+      cursor: pointer;
+      border-radius: 6px;
+      transition: opacity 0.12s ease, background-color 0.12s ease;
+    }
+
+    .footer-btn:disabled,
+    .footer-btn.is-disabled {
+      color: var(--footer-disabled);
+      cursor: default;
+      pointer-events: none;
+    }
+
+    .footer-btn.is-pill-active {
+      font-weight: 600;
+      background-color: rgba(59, 130, 246, 0.18);
+    }
+
+    /* Celebration Confetti Canvas (full-screen phone overlay) */
+    #confettiCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 9999;
+    }
+
+    /* Victory Modal Pop & Checkmark Pulse */
+    @keyframes winPopIn {
+      0% { transform: scale(0.72) translateY(18px); opacity: 0; }
+      65% { transform: scale(1.04) translateY(-2px); opacity: 1; }
+      100% { transform: scale(1) translateY(0); opacity: 1; }
+    }
+
+    @keyframes badgeGlow {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.55); transform: scale(1); }
+      50% { box-shadow: 0 0 0 12px rgba(59, 130, 246, 0); transform: scale(1.08); }
+    }
+
+    #winModal:not(.hidden) .modal-card {
+      animation: winPopIn 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .win-badge {
+      width: 56px;
+      height: 56px;
+      margin: 0 auto 12px auto;
+      border-radius: 999px;
+      background: linear-gradient(135deg, var(--accent-teal), #60a5fa);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;
+      font-weight: 700;
+      animation: badgeGlow 1.8s ease-in-out infinite;
+    }
+
+    /* Modals (iPhone Frosted Glass) */
+    .modal-backdrop {
+      position: absolute;
+      inset: 0;
+      z-index: 40;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 12px;
+      background-color: rgba(0, 0, 0, 0.28);
+      -webkit-backdrop-filter: blur(4px);
+      backdrop-filter: blur(4px);
+    }
+    .modal-backdrop.is-center {
+      align-items: center;
+    }
+    .modal-backdrop.hidden {
+      display: none !important;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 365px;
+      max-height: 88%;
+      overflow-y: auto;
+      background-color: rgba(255, 255, 255, 0.72);
+      -webkit-backdrop-filter: blur(26px) saturate(180%);
+      backdrop-filter: blur(26px) saturate(180%);
+      color: var(--modal-text);
+      border: 1px solid rgba(255, 255, 255, 0.55);
+      border-radius: 22px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.65);
+    }
+
+    .dark-theme .modal-card {
+      background-color: rgba(28, 30, 36, 0.68);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    /* Compact Notes Frosted Glass Popover */
+    .notes-popover {
+      position: absolute;
+      right: 10px;
+      bottom: 50px;
+      z-index: 45;
+      min-width: 210px;
+      background-color: rgba(255, 255, 255, 0.78);
+      -webkit-backdrop-filter: blur(24px) saturate(180%);
+      backdrop-filter: blur(24px) saturate(180%);
+      border: 1px solid rgba(255, 255, 255, 0.6);
+      border-radius: 16px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.65);
+      overflow: hidden;
+    }
+    .dark-theme .notes-popover {
+      background-color: rgba(28, 30, 36, 0.74);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+    .notes-popover.hidden {
+      display: none !important;
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 13px 16px;
+      border-bottom: 1px solid var(--modal-border);
+    }
+
+    .modal-section-label {
+      padding: 10px 16px 4px 16px;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--modal-subtext);
+    }
+
+    .modal-row {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 11px 16px;
+      border: none;
+      border-bottom: 1px solid var(--modal-border);
+      background: transparent;
+      color: inherit;
+      font-family: inherit;
+      font-size: 15px;
+      text-align: left;
+      cursor: pointer;
+    }
+    .modal-row:last-child {
+      border-bottom: none;
+    }
+    .modal-row:hover {
+      background-color: var(--modal-hover);
+    }
+
+    .primary-pill-btn {
+      width: 100%;
+      padding: 11px 16px;
+      border: none;
+      border-radius: 12px;
+      background-color: var(--accent-teal);
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .secondary-pill-btn {
+      width: 100%;
+      padding: 9px 16px;
+      border: none;
+      border-radius: 12px;
+      background: transparent;
+      color: var(--modal-subtext);
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="viewport-wrapper">
+    <div id="app" class="app-shell">
+
+      <!-- Top Navigation Bar -->
+      <header class="top-bar">
+        <button id="menuBtn" type="button" class="teal-link-btn">Menu</button>
+        <div id="difficultyLabel" class="top-difficulty">Easy</div>
+        <div id="timerLabel" class="top-timer">0:00</div>
+      </header>
+
+      <!-- 9x9 Edge-to-Edge Sudoku Board -->
+      <main class="board-wrapper">
+        <div id="sudokuGrid" class="sudoku-grid" role="grid" aria-label="Sudoku Grid"></div>
+      </main>
+
+      <!-- Oversized 2x5 Keypad Directly Below Grid -->
+      <section id="keypad" class="keypad-grid" aria-label="Number Keypad">
+        <button type="button" class="key-btn" data-num="1" aria-label="Number 1">
+          <div class="mini-box-indicator" id="mini-1"></div>
+          <span class="key-numeral">1</span>
+        </button>
+        <button type="button" class="key-btn" data-num="2" aria-label="Number 2">
+          <div class="mini-box-indicator" id="mini-2"></div>
+          <span class="key-numeral">2</span>
+        </button>
+        <button type="button" class="key-btn" data-num="3" aria-label="Number 3">
+          <div class="mini-box-indicator" id="mini-3"></div>
+          <span class="key-numeral">3</span>
+        </button>
+        <button type="button" class="key-btn" data-num="4" aria-label="Number 4">
+          <div class="mini-box-indicator" id="mini-4"></div>
+          <span class="key-numeral">4</span>
+        </button>
+        <button type="button" class="key-btn" data-num="5" aria-label="Number 5">
+          <div class="mini-box-indicator" id="mini-5"></div>
+          <span class="key-numeral">5</span>
+        </button>
+
+        <button type="button" class="key-btn" data-num="6" aria-label="Number 6">
+          <div class="mini-box-indicator" id="mini-6"></div>
+          <span class="key-numeral">6</span>
+        </button>
+        <button type="button" class="key-btn" data-num="7" aria-label="Number 7">
+          <div class="mini-box-indicator" id="mini-7"></div>
+          <span class="key-numeral">7</span>
+        </button>
+        <button type="button" class="key-btn" data-num="8" aria-label="Number 8">
+          <div class="mini-box-indicator" id="mini-8"></div>
+          <span class="key-numeral">8</span>
+        </button>
+        <button type="button" class="key-btn" data-num="9" aria-label="Number 9">
+          <div class="mini-box-indicator" id="mini-9"></div>
+          <span class="key-numeral">9</span>
+        </button>
+        <button type="button" id="keypadPencilBtn" class="key-btn" aria-label="Toggle Notes Mode">
+          <svg width="30" height="30" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1.003 1.003 0 0 0 0-1.42l-2.34-2.34a1.003 1.003 0 0 0-1.42 0l-1.83 1.83 3.75 3.75 1.84-1.82z"/>
+          </svg>
+        </button>
+      </section>
+
+      <!-- Bottom Toolbar -->
+      <footer class="bottom-bar">
+        <div class="footer-group">
+          <button id="undoBtn" type="button" class="footer-btn is-disabled" disabled>Undo</button>
+          <button id="redoBtn" type="button" class="footer-btn is-disabled" disabled>Redo</button>
+          <button id="clearBtn" type="button" class="footer-btn is-disabled" disabled>Clear</button>
+        </div>
+        <div class="footer-group">
+          <button id="themeBtn" type="button" class="footer-btn">Dark</button>
+          <button id="notesBtn" type="button" class="footer-btn">Notes</button>
+          <button id="forwardBtn" type="button" class="footer-btn is-disabled" disabled>Forward</button>
+        </div>
+      </footer>
+
+      <!-- Notes Popover (Only shows Fill All Candidate Notes) -->
+      <div id="notesPopover" class="notes-popover hidden" role="menu" aria-label="Notes Options">
+        <button id="notesPopoverFillBtn" type="button" class="modal-row" style="padding:12px 16px;">
+          <span>Fill All Candidate Notes</span>
+          <span style="color:var(--accent-teal);font-size:14px;font-weight:500;">Fill</span>
+        </button>
+      </div>
+
+      <!-- Menu Sheet -->
+      <div id="menuModal" class="modal-backdrop hidden">
+        <div class="modal-card">
+          <div class="modal-header">
+            <div>
+              <div style="font-size:17px;font-weight:600;">Sudoku ′</div>
+              <div style="font-size:12px;color:var(--modal-subtext);">New puzzle or board options</div>
+            </div>
+            <button id="closeMenuBtn" type="button" class="teal-link-btn" style="font-weight:600;">Done</button>
+          </div>
+
+          <div class="modal-section-label">New Game</div>
+          <div id="difficultyList">
+            <button type="button" data-diff="Easy" class="modal-row">
+              <span>Easy</span>
+              <span class="diff-check" style="color:var(--accent-teal);font-weight:700;">✓</span>
+            </button>
+            <button type="button" data-diff="Medium" class="modal-row">
+              <span>Medium</span>
+              <span class="diff-check" style="color:var(--accent-teal);font-weight:700;display:none;">✓</span>
+            </button>
+            <button type="button" data-diff="Hard" class="modal-row">
+              <span>Hard</span>
+              <span class="diff-check" style="color:var(--accent-teal);font-weight:700;display:none;">✓</span>
+            </button>
+            <button type="button" data-diff="Very Hard" class="modal-row">
+              <span>Very Hard</span>
+              <span class="diff-check" style="color:var(--accent-teal);font-weight:700;display:none;">✓</span>
+            </button>
+            <button type="button" data-diff="Fiendish" class="modal-row">
+              <span>Fiendish</span>
+              <span class="diff-check" style="color:var(--accent-teal);font-weight:700;display:none;">✓</span>
+            </button>
+            <button type="button" data-diff="Diabolical" class="modal-row">
+              <span>Diabolical</span>
+              <span class="diff-check" style="color:var(--accent-teal);font-weight:700;display:none;">✓</span>
+            </button>
+          </div>
+
+          <div class="modal-section-label" style="border-top:1px solid var(--modal-border);">Tools & Preferences</div>
+          <div>
+            <button id="toggleInputModeBtn" type="button" class="modal-row">
+              <span>Input Style</span>
+              <span id="inputModeStatus" style="color:var(--accent-teal);font-size:14px;font-weight:500;">Smart Dual</span>
+            </button>
+            <button id="toggleErrorCheckBtn" type="button" class="modal-row">
+              <span>Highlight Conflicts</span>
+              <span id="errorCheckStatus" style="color:var(--accent-teal);font-size:14px;font-weight:500;">On</span>
+            </button>
+            <button id="autoNotesBtn" type="button" class="modal-row">
+              <span>Fill All Candidate Notes</span>
+              <span style="color:var(--accent-teal);font-size:14px;">Fill</span>
+            </button>
+            <button id="hintBtn" type="button" class="modal-row">
+              <span>Reveal Selected Cell</span>
+              <span style="color:var(--accent-teal);font-size:14px;">Hint</span>
+            </button>
+            <button id="restartBoardBtn" type="button" class="modal-row" style="color:#d93025;">
+              <span>Restart Current Puzzle</span>
+              <span style="font-size:13px;opacity:0.85;">Reset</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Celebration Confetti Canvas -->
+      <canvas id="confettiCanvas" aria-hidden="true"></canvas>
+
+      <!-- Victory Modal -->
+      <div id="winModal" class="modal-backdrop is-center hidden">
+        <div class="modal-card" style="max-width:320px;padding:24px 20px;text-align:center;">
+          <div class="win-badge">
+            ✓
+          </div>
+          <div style="font-size:20px;font-weight:600;margin-bottom:4px;">Puzzle Solved!</div>
+          <div id="winSummaryText" style="font-size:14px;color:var(--modal-subtext);margin-bottom:20px;">
+            Completed Easy in 0:00
+          </div>
+          <div style="display:flex;flex-direction:column;gap:8px;">
+            <button id="winNewGameBtn" type="button" class="primary-pill-btn">New Game</button>
+            <button id="winCloseBtn" type="button" class="secondary-pill-btn">View Completed Board</button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'sudoku_prime_mtf_v2';
+
+      // Clue counts per difficulty (out of 81 cells)
+      const DIFFICULTY_CLUES = {
+        'Easy': 44,
+        'Medium': 37,
+        'Hard': 32,
+        'Very Hard': 28,
+        'Fiendish': 25,
+        'Diabolical': 22
+      };
+
+      // Valid, canonical solved Sudoku base templates (ensures <1ms instant generation with zero backtracking stalls)
+      const BASE_SOLUTIONS = [
+        [
+          5,3,4,6,7,8,9,1,2,
+          6,7,2,1,9,5,3,4,8,
+          1,9,8,3,4,2,5,6,7,
+          8,5,9,7,6,1,4,2,3,
+          4,2,6,8,5,3,7,9,1,
+          7,1,3,9,2,4,8,5,6,
+          9,6,1,5,3,7,2,8,4,
+          2,8,7,4,1,9,6,3,5,
+          3,4,5,2,8,6,1,7,9
+        ],
+        [
+          8,2,7,1,5,4,3,9,6,
+          9,6,5,3,2,7,1,4,8,
+          3,4,1,6,8,9,7,5,2,
+          5,9,3,4,6,8,2,7,1,
+          4,7,2,5,1,3,6,8,9,
+          6,1,8,9,7,2,4,3,5,
+          7,8,6,2,3,5,9,1,4,
+          1,5,4,7,9,6,8,2,3,
+          2,3,9,8,4,1,5,6,7
+        ],
+        [
+          1,2,3,4,5,6,7,8,9,
+          4,5,6,7,8,9,1,2,3,
+          7,8,9,1,2,3,4,5,6,
+          2,3,1,5,6,4,8,9,7,
+          5,6,4,8,9,7,2,3,1,
+          8,9,7,2,3,1,5,6,4,
+          3,1,2,6,4,5,9,7,8,
+          6,4,5,9,7,8,3,1,2,
+          9,7,8,3,1,2,6,4,5
+        ]
+      ];
+
+      let state = {
+        difficulty: 'Easy',
+        solution: [],
+        given: [],
+        board: [],
+        notes: [],
+        selectedIndex: null,
+        activeNumber: null,
+        numberLock: false,
+        inputMode: 'smart', // 'smart' | 'number' | 'cell'
+        notesMode: false,
+        darkMode: false,
+        errorCheck: true,
+        elapsedSeconds: 0,
+        isSolved: false,
+        undoStack: [],
+        redoStack: []
+      };
+
+      let timerId = null;
+      const cellEls = [];
+      const keyBtns = {};
+      const miniDots = {};
+
+      // DOM elements
+      const appEl = document.getElementById('app');
+      const gridEl = document.getElementById('sudokuGrid');
+      const difficultyLabelEl = document.getElementById('difficultyLabel');
+      const timerLabelEl = document.getElementById('timerLabel');
+      const undoBtn = document.getElementById('undoBtn');
+      const redoBtn = document.getElementById('redoBtn');
+      const forwardBtn = document.getElementById('forwardBtn');
+      const clearBtn = document.getElementById('clearBtn');
+      const themeBtn = document.getElementById('themeBtn');
+      const notesBtn = document.getElementById('notesBtn');
+      const notesPopover = document.getElementById('notesPopover');
+      const notesPopoverFillBtn = document.getElementById('notesPopoverFillBtn');
+      const keypadPencilBtn = document.getElementById('keypadPencilBtn');
+      const menuBtn = document.getElementById('menuBtn');
+      const menuModal = document.getElementById('menuModal');
+      const closeMenuBtn = document.getElementById('closeMenuBtn');
+      const confettiCanvas = document.getElementById('confettiCanvas');
+      const winModal = document.getElementById('winModal');
+      let confettiAnimId = null;
+      let confettiParticles = [];
+      const winSummaryText = document.getElementById('winSummaryText');
+      const winNewGameBtn = document.getElementById('winNewGameBtn');
+      const winCloseBtn = document.getElementById('winCloseBtn');
+      const toggleInputModeBtn = document.getElementById('toggleInputModeBtn');
+      const inputModeStatus = document.getElementById('inputModeStatus');
+      const toggleErrorCheckBtn = document.getElementById('toggleErrorCheckBtn');
+      const errorCheckStatus = document.getElementById('errorCheckStatus');
+      const autoNotesBtn = document.getElementById('autoNotesBtn');
+      const hintBtn = document.getElementById('hintBtn');
+      const restartBoardBtn = document.getElementById('restartBoardBtn');
+
+      // =========================================================================
+      // 0. HAPTIC / BUZZ FEEDBACK (iPhone Safari + Android)
+      // =========================================================================
+      const hapticLabel = (() => {
+        const lbl = document.createElement('label');
+        lbl.setAttribute('aria-hidden', 'true');
+        lbl.style.cssText = 'position:fixed;left:-9999px;top:-9999px;width:0;height:0;opacity:0;pointer-events:none;';
+        const inp = document.createElement('input');
+        inp.type = 'checkbox';
+        inp.setAttribute('switch', '');
+        lbl.appendChild(inp);
+        document.body.appendChild(lbl);
+        return lbl;
+      })();
+
+      function triggerHaptic(pattern = 'soft') {
+        try {
+          if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+            if (pattern === 'win') {
+              navigator.vibrate([30, 40, 40, 40, 60, 50, 90]);
+            } else {
+              navigator.vibrate(10);
+            }
+            return;
+          }
+          // iOS Safari 17.4+ native Taptic Engine micro-buzz via <input type="checkbox" switch>
+          if (pattern === 'win') {
+            const delays = [0, 80, 160, 260, 380, 520];
+            delays.forEach(d => setTimeout(() => { try { hapticLabel.click(); } catch (_) {} }, d));
+          } else {
+            hapticLabel.click();
+          }
+        } catch (_) {
+          // Silently ignore if device/browser blocks haptics
+        }
+      }
+
+      // =========================================================================
+      // 1. NO-GUESS LOGICAL SUDOKU GENERATOR (UNIQUE SOLUTION + NO GAMBLING)
+      // =========================================================================
+
+      const ALL_UNITS = (() => {
+        const units = [];
+        for (let r = 0; r < 9; r++) {
+          const row = [];
+          for (let c = 0; c < 9; c++) row.push(r * 9 + c);
+          units.push(row);
+        }
+        for (let c = 0; c < 9; c++) {
+          const col = [];
+          for (let r = 0; r < 9; r++) col.push(r * 9 + c);
+          units.push(col);
+        }
+        for (let br = 0; br < 3; br++) {
+          for (let bc = 0; bc < 3; bc++) {
+            const box = [];
+            for (let dr = 0; dr < 3; dr++) {
+              for (let dc = 0; dc < 3; dc++) box.push((br * 3 + dr) * 9 + (bc * 3 + dc));
+            }
+            units.push(box);
+          }
+        }
+        return units;
+      })();
+
+      const CELL_PEERS = (() => {
+        const peers = new Array(81);
+        for (let idx = 0; idx < 81; idx++) {
+          const r = Math.floor(idx / 9);
+          const c = idx % 9;
+          const b = getBoxIndex(r, c);
+          const set = new Set();
+          for (let i = 0; i < 81; i++) {
+            if (i === idx) continue;
+            const ir = Math.floor(i / 9);
+            const ic = i % 9;
+            if (ir === r || ic === c || getBoxIndex(ir, ic) === b) set.add(i);
+          }
+          peers[idx] = Array.from(set);
+        }
+        return peers;
+      })();
+
+      function shuffleArray(arr) {
+        const copy = arr.slice();
+        for (let i = copy.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          const tmp = copy[i];
+          copy[i] = copy[j];
+          copy[j] = tmp;
+        }
+        return copy;
+      }
+
+      function generateRandomSolvedGrid() {
+        const grid = new Array(81).fill(0);
+        function fill(pos) {
+          if (pos === 81) return true;
+          const used = new Set();
+          for (const p of CELL_PEERS[pos]) {
+            if (grid[p] !== 0) used.add(grid[p]);
+          }
+          const nums = shuffleArray([1, 2, 3, 4, 5, 6, 7, 8, 9].filter(n => !used.has(n)));
+          for (const n of nums) {
+            grid[pos] = n;
+            if (fill(pos + 1)) return true;
+            grid[pos] = 0;
+          }
+          return false;
+        }
+        fill(0);
+        return grid;
+      }
+
+      function hasUniqueSolution(puzzle) {
+        const grid = puzzle.slice();
+        let solutions = 0;
+
+        function search() {
+          if (solutions >= 2) return;
+          let bestIdx = -1;
+          let bestCands = null;
+
+          for (let i = 0; i < 81; i++) {
+            if (grid[i] === 0) {
+              const used = new Set();
+              for (const p of CELL_PEERS[i]) {
+                if (grid[p] !== 0) used.add(grid[p]);
+              }
+              const cands = [];
+              for (let n = 1; n <= 9; n++) {
+                if (!used.has(n)) cands.push(n);
+              }
+              if (cands.length === 0) return;
+              if (bestCands === null || cands.length < bestCands.length) {
+                bestCands = cands;
+                bestIdx = i;
+                if (bestCands.length === 1) break;
+              }
+            }
+          }
+
+          if (bestIdx === -1) {
+            solutions++;
+            return;
+          }
+
+          for (const n of bestCands) {
+            grid[bestIdx] = n;
+            search();
+            grid[bestIdx] = 0;
+            if (solutions >= 2) return;
+          }
+        }
+
+        search();
+        return solutions === 1;
+      }
+
+      function isLogicallySolvableNoGuess(puzzle, requireSinglesOnly) {
+        const grid = puzzle.slice();
+
+        function getCandidateMap() {
+          const map = new Map();
+          for (let i = 0; i < 81; i++) {
+            if (grid[i] === 0) {
+              const used = new Set();
+              for (const p of CELL_PEERS[i]) {
+                if (grid[p] !== 0) used.add(grid[p]);
+              }
+              const s = new Set();
+              for (let n = 1; n <= 9; n++) {
+                if (!used.has(n)) s.add(n);
+              }
+              if (s.size === 0) return null;
+              map.set(i, s);
+            }
+          }
+          return map;
+        }
+
+        while (true) {
+          if (grid.every(v => v !== 0)) return true;
+          const cands = getCandidateMap();
+          if (!cands) return false;
+          let progress = false;
+
+          // 1. Naked singles (only 1 candidate possible in cell)
+          for (const [idx, s] of cands.entries()) {
+            if (s.size === 1) {
+              grid[idx] = s.values().next().value;
+              progress = true;
+            }
+          }
+          if (progress) continue;
+
+          // 2. Hidden singles (digit fits in only 1 cell of a row, column, or 3x3 box)
+          for (const unit of ALL_UNITS) {
+            for (let d = 1; d <= 9; d++) {
+              const spots = unit.filter(idx => grid[idx] === 0 && cands.has(idx) && cands.get(idx).has(d));
+              if (spots.length === 1) {
+                grid[spots[0]] = d;
+                progress = true;
+                break;
+              }
+            }
+            if (progress) break;
+          }
+          if (progress) continue;
+
+          // 3. Naked pairs in units (for Medium, without guessing/bifurcation)
+          if (!requireSinglesOnly) {
+            for (const unit of ALL_UNITS) {
+              const empties = unit.filter(idx => grid[idx] === 0 && cands.has(idx));
+              const pairBuckets = new Map();
+              for (const idx of empties) {
+                const s = cands.get(idx);
+                if (s.size === 2) {
+                  const key = Array.from(s).sort((a, b) => a - b).join(',');
+                  if (!pairBuckets.has(key)) pairBuckets.set(key, []);
+                  pairBuckets.get(key).push(idx);
+                }
+              }
+              for (const [key, cells] of pairBuckets.entries()) {
+                if (cells.length === 2) {
+                  const pairNums = key.split(',').map(Number);
+                  for (const other of empties) {
+                    if (!cells.includes(other)) {
+                      const os = cands.get(other);
+                      for (const pn of pairNums) {
+                        if (os.delete(pn)) progress = true;
+                      }
+                      if (os.size === 0) return false;
+                    }
+                  }
+                }
+              }
+              if (progress) {
+                for (const [idx, s] of cands.entries()) {
+                  if (s.size === 1 && grid[idx] === 0) {
+                    grid[idx] = s.values().next().value;
+                  }
+                }
+                break;
+              }
+            }
+            if (progress) continue;
+          }
+
+          return false;
+        }
+      }
+
+      function generateInstantPuzzle(difficulty) {
+        const targetClues = DIFFICULTY_CLUES[difficulty] || 44;
+        const requireNoGuess = (difficulty === 'Easy' || difficulty === 'Medium');
+        const requireSinglesOnly = (difficulty === 'Easy');
+
+        const solution = generateRandomSolvedGrid();
+        const puzzle = solution.slice();
+        const indices = shuffleArray(Array.from({ length: 81 }, (_, i) => i));
+        let remaining = 81;
+
+        for (const idx of indices) {
+          if (remaining <= targetClues) break;
+          const backup = puzzle[idx];
+          puzzle[idx] = 0;
+
+          const uniqueOk = hasUniqueSolution(puzzle);
+          const logicOk = !requireNoGuess || isLogicallySolvableNoGuess(puzzle, requireSinglesOnly);
+
+          if (uniqueOk && logicOk) {
+            remaining--;
+          } else {
+            puzzle[idx] = backup;
+          }
+        }
+
+        // If Easy/Medium stopped slightly above targetClues to guarantee zero guessing, it is still a valid, fair no-guess board
+        return { solution, puzzle };
+      }
+
+      // =========================================================================
+      // 2. GRID & KEYPAD DOM INITIALIZATION
+      // =========================================================================
+
+      function getBoxIndex(r, c) {
+        return Math.floor(r / 3) * 3 + Math.floor(c / 3);
+      }
+
+      function buildDOMOnce() {
+        gridEl.innerHTML = '';
+        cellEls.length = 0;
+
+        for (let idx = 0; idx < 81; idx++) {
+          const r = Math.floor(idx / 9);
+          const c = idx % 9;
+          const box = getBoxIndex(r, c);
+
+          const cell = document.createElement('div');
+          // Checkerboard 3x3 box shading: even boxes (0,2,4,6,8) are lighter; odd boxes (1,3,5,7) are slightly darker
+          const shadeClass = (box % 2 === 0) ? 'box-shade-light' : 'box-shade-dark';
+          cell.className = `sudoku-cell ${shadeClass}`;
+          cell.dataset.index = idx;
+          cell.dataset.row = r;
+          cell.dataset.col = c;
+          cell.dataset.box = box;
+          cell.setAttribute('role', 'gridcell');
+
+          cell.addEventListener('click', () => handleCellClick(idx));
+          gridEl.appendChild(cell);
+          cellEls.push(cell);
+        }
+
+        // Build miniature 3x3 box indicators on keys 1-9
+        document.querySelectorAll('.key-btn[data-num]').forEach(btn => {
+          const num = parseInt(btn.dataset.num, 10);
+          keyBtns[num] = btn;
+          const indicator = document.getElementById(`mini-${num}`);
+          indicator.innerHTML = '';
+          miniDots[num] = [];
+          for (let b = 0; b < 9; b++) {
+            const dot = document.createElement('div');
+            dot.className = 'mini-box-dot';
+            indicator.appendChild(dot);
+            miniDots[num].push(dot);
+          }
+          btn.addEventListener('click', () => handleNumberPress(num));
+        });
+      }
+
+      // =========================================================================
+      // 3. GAMEPLAY & HIGHLIGHTING INTERACTION LOGIC
+      // =========================================================================
+
+      function pushUndo() {
+        state.undoStack.push({
+          board: state.board.slice(),
+          notes: state.notes.map(n => n.slice())
+        });
+        if (state.undoStack.length > 60) state.undoStack.shift();
+        state.redoStack = [];
+      }
+
+      function clearSelectedCell() {
+        const idx = state.selectedIndex;
+        if (idx === null || state.given[idx]) return;
+        if (state.board[idx] === 0 && (!state.notes[idx] || state.notes[idx].length === 0)) return;
+
+        pushUndo();
+        state.board[idx] = 0;
+        state.notes[idx] = [];
+        saveState();
+        renderAll();
+      }
+
+      function clearPeerNotes(idx, digit) {
+        const r = Math.floor(idx / 9);
+        const c = idx % 9;
+        const b = getBoxIndex(r, c);
+
+        for (let i = 0; i < 81; i++) {
+          if (i === idx || state.notes[i].length === 0) continue;
+          const ir = Math.floor(i / 9);
+          const ic = i % 9;
+          const ib = getBoxIndex(ir, ic);
+          if (ir === r || ic === c || ib === b) {
+            const pos = state.notes[i].indexOf(digit);
+            if (pos !== -1) state.notes[i].splice(pos, 1);
+          }
+        }
+      }
+
+      function placeOrToggleDigit(idx, num) {
+        if (state.given[idx]) return;
+
+        pushUndo();
+
+        if (state.notesMode) {
+          if (state.board[idx] !== 0) {
+            state.board[idx] = 0;
+          }
+          const pos = state.notes[idx].indexOf(num);
+          if (pos === -1) {
+            state.notes[idx].push(num);
+            state.notes[idx].sort((a, b) => a - b);
+          } else {
+            state.notes[idx].splice(pos, 1);
+          }
+        } else {
+          if (state.board[idx] === num) {
+            state.board[idx] = 0;
+          } else {
+            state.board[idx] = num;
+            state.notes[idx] = [];
+            clearPeerNotes(idx, num);
+          }
+          checkWinCondition();
+        }
+      }
+
+      function handleCellClick(idx) {
+        const val = state.board[idx];
+
+        // Clicking an already-selected cell deselects it (and stops number stamping)
+        if (state.selectedIndex === idx) {
+          state.selectedIndex = null;
+          state.numberLock = false;
+          if (val !== 0 && state.activeNumber === val) {
+            state.activeNumber = null;
+          }
+          saveState();
+          renderAll();
+          return;
+        }
+
+        // 1. Clicking a cell that already has a number
+        if (val !== 0) {
+          state.selectedIndex = idx;
+          state.activeNumber = val;
+          state.numberLock = (state.inputMode === 'number');
+          saveState();
+          renderAll();
+          return;
+        }
+
+        // 2. Clicking an EMPTY cell
+        const stampActiveNumber =
+          state.activeNumber !== null &&
+          !state.notesMode &&
+          (state.inputMode === 'number' || (state.inputMode === 'smart' && state.numberLock));
+
+        if (stampActiveNumber) {
+          state.selectedIndex = idx;
+          placeOrToggleDigit(idx, state.activeNumber);
+          saveState();
+          renderAll();
+          return;
+        }
+
+        // Select empty cell
+        state.selectedIndex = idx;
+        state.numberLock = false;
+        saveState();
+        renderAll();
+      }
+
+      let lastKeypadTapNum = null;
+      let lastKeypadTapTime = 0;
+
+      function handleNumberPress(num) {
+        triggerHaptic('soft');
+        const alreadyActive = (state.activeNumber === num);
+        const idx = state.selectedIndex;
+        const now = Date.now();
+        const isDoubleTap = (lastKeypadTapNum === num && (now - lastKeypadTapTime) < 320);
+        lastKeypadTapNum = num;
+        lastKeypadTapTime = now;
+
+        // If an editable cell is currently selected:
+        if (idx !== null && !state.given[idx]) {
+          // Double-tap keeps the placed number on the grid and unhighlights it
+          if (isDoubleTap && state.board[idx] === num) {
+            state.selectedIndex = null;
+            state.activeNumber = null;
+            state.numberLock = false;
+            lastKeypadTapNum = null;
+            lastKeypadTapTime = 0;
+            saveState();
+            renderAll();
+            return;
+          }
+          state.activeNumber = num;
+          placeOrToggleDigit(idx, num);
+          state.numberLock = false;
+          saveState();
+          renderAll();
+          return;
+        }
+
+        // If no editable cell is selected and this number is already highlighted, deselect it
+        if (alreadyActive && (idx === null || state.given[idx])) {
+          state.activeNumber = null;
+          state.numberLock = false;
+          saveState();
+          renderAll();
+          return;
+        }
+
+        state.activeNumber = num;
+
+        // Pure Number-First mode: locks `num` in teal and highlights all instances
+        if (state.inputMode === 'number') {
+          state.selectedIndex = null;
+          state.numberLock = true;
+          saveState();
+          renderAll();
+          return;
+        }
+
+        // No cell selected (or a given clue cell is selected):
+        if (idx !== null && state.given[idx]) {
+          state.selectedIndex = null;
+        }
+        state.numberLock = false;
+        saveState();
+        renderAll();
+      }
+
+      function computeConflicts() {
+        const conflicts = new Set();
+        if (!state.errorCheck) return conflicts;
+
+        for (let i = 0; i < 81; i++) {
+          const val = state.board[i];
+          if (val === 0) continue;
+          const r = Math.floor(i / 9);
+          const c = i % 9;
+          const b = getBoxIndex(r, c);
+
+          for (let j = i + 1; j < 81; j++) {
+            if (state.board[j] !== val) continue;
+            const jr = Math.floor(j / 9);
+            const jc = j % 9;
+            const jb = getBoxIndex(jr, jc);
+            if (jr === r || jc === c || jb === b) {
+              conflicts.add(i);
+              conflicts.add(j);
+            }
+          }
+        }
+        return conflicts;
+      }
+
+      function stopConfetti() {
+        if (confettiAnimId !== null) {
+          cancelAnimationFrame(confettiAnimId);
+          confettiAnimId = null;
+        }
+        confettiParticles = [];
+        if (confettiCanvas) {
+          const ctx = confettiCanvas.getContext('2d');
+          ctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+        }
+      }
+
+      function launchConfetti() {
+        if (!confettiCanvas) return;
+        stopConfetti();
+
+        const dpr = window.devicePixelRatio || 1;
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        confettiCanvas.width = w * dpr;
+        confettiCanvas.height = h * dpr;
+        const ctx = confettiCanvas.getContext('2d');
+        ctx.scale(dpr, dpr);
+
+        const palette = [
+          '#1e8899', '#38bcd4', '#ffd166', '#ff6b6b',
+          '#06d6a0', '#a78bfa', '#f472b6', '#ffffff'
+        ];
+        const shapes = ['rect', 'circle', 'strip'];
+
+        // Full-screen celebration: side cannons + top shower all over the phone
+        for (let i = 0; i < 220; i++) {
+          const fromSide = i < 90;
+          const isLeft = i % 2 === 0;
+          const x = fromSide ? (isLeft ? 10 : w - 10) : Math.random() * w;
+          const y = fromSide ? h * 0.55 : -10 - Math.random() * 140;
+          const vx = fromSide
+            ? (isLeft ? 1 : -1) * (2.5 + Math.random() * 6.5)
+            : (Math.random() - 0.5) * 3.5;
+          const vy = fromSide
+            ? -(7 + Math.random() * 8)
+            : (1.5 + Math.random() * 3.5);
+
+          confettiParticles.push({
+            x, y, vx, vy,
+            size: 5 + Math.random() * 6,
+            color: palette[Math.floor(Math.random() * palette.length)],
+            shape: shapes[Math.floor(Math.random() * shapes.length)],
+            rotation: Math.random() * Math.PI * 2,
+            vRot: (Math.random() - 0.5) * 0.28,
+            gravity: 0.19 + Math.random() * 0.08,
+            drag: 0.985,
+            opacity: 1
+          });
+        }
+
+        const startTime = performance.now();
+        const duration = 4200;
+
+        function animate(now) {
+          const elapsed = now - startTime;
+          ctx.clearRect(0, 0, w, h);
+
+          let alive = 0;
+          for (let i = 0; i < confettiParticles.length; i++) {
+            const p = confettiParticles[i];
+            p.vx *= p.drag;
+            p.vy = p.vy * p.drag + p.gravity;
+            p.x += p.vx;
+            p.y += p.vy;
+            p.rotation += p.vRot;
+
+            if (elapsed > duration - 1200) {
+              p.opacity = Math.max(0, 1 - (elapsed - (duration - 1200)) / 1200);
+            }
+
+            if (p.y < h + 40 && p.opacity > 0.01) {
+              alive++;
+              ctx.save();
+              ctx.globalAlpha = p.opacity;
+              ctx.translate(p.x, p.y);
+              ctx.rotate(p.rotation);
+              ctx.fillStyle = p.color;
+
+              if (p.shape === 'circle') {
+                ctx.beginPath();
+                ctx.arc(0, 0, p.size * 0.48, 0, Math.PI * 2);
+                ctx.fill();
+              } else if (p.shape === 'strip') {
+                ctx.fillRect(-p.size * 0.8, -p.size * 0.2, p.size * 1.6, p.size * 0.4);
+              } else {
+                ctx.fillRect(-p.size * 0.5, -p.size * 0.5, p.size, p.size * 0.72);
+              }
+              ctx.restore();
+            }
+          }
+
+          if (alive > 0 && elapsed < duration) {
+            confettiAnimId = requestAnimationFrame(animate);
+          } else {
+            stopConfetti();
+          }
+        }
+
+        confettiAnimId = requestAnimationFrame(animate);
+      }
+
+      function isValidSudokuBoard(board) {
+        if (!Array.isArray(board) || board.length !== 81) return false;
+        for (let i = 0; i < 81; i++) {
+          const v = board[i];
+          if (!Number.isInteger(v) || v < 1 || v > 9) return false;
+        }
+        // Check all 9 rows
+        for (let r = 0; r < 9; r++) {
+          const seen = new Set();
+          for (let c = 0; c < 9; c++) seen.add(board[r * 9 + c]);
+          if (seen.size !== 9) return false;
+        }
+        // Check all 9 columns
+        for (let c = 0; c < 9; c++) {
+          const seen = new Set();
+          for (let r = 0; r < 9; r++) seen.add(board[r * 9 + c]);
+          if (seen.size !== 9) return false;
+        }
+        // Check all 9 3x3 boxes
+        for (let b = 0; b < 9; b++) {
+          const seen = new Set();
+          const br = Math.floor(b / 3) * 3;
+          const bc = (b % 3) * 3;
+          for (let dr = 0; dr < 3; dr++) {
+            for (let dc = 0; dc < 3; dc++) {
+              seen.add(board[(br + dr) * 9 + (bc + dc)]);
+            }
+          }
+          if (seen.size !== 9) return false;
+        }
+        return true;
+      }
+
+      function checkWinCondition() {
+        if (state.isSolved) return true;
+        if (!isValidSudokuBoard(state.board)) {
+          return false;
+        }
+        state.isSolved = true;
+        stopTimer();
+        saveState();
+        winSummaryText.textContent = `Completed ${state.difficulty} in ${formatTime(state.elapsedSeconds)}`;
+        winModal.classList.remove('hidden');
+        triggerHaptic('win');
+        launchConfetti();
+        return true;
+      }
+
+      // =========================================================================
+      // 4. RENDERING (CELLS, KEYPAD & TOOLBAR)
+      // =========================================================================
+
+      function renderAll() {
+        // Theme
+        if (state.darkMode) {
+          document.body.classList.add('dark-theme');
+          themeBtn.textContent = 'Light';
+        } else {
+          document.body.classList.remove('dark-theme');
+          themeBtn.textContent = 'Dark';
+        }
+
+        difficultyLabelEl.textContent = state.difficulty;
+        timerLabelEl.textContent = formatTime(state.elapsedSeconds);
+
+        // Undo / Redo / Clear buttons
+        undoBtn.disabled = state.undoStack.length === 0;
+        undoBtn.classList.toggle('is-disabled', state.undoStack.length === 0);
+        redoBtn.disabled = state.redoStack.length === 0;
+        redoBtn.classList.toggle('is-disabled', state.redoStack.length === 0);
+        forwardBtn.disabled = state.redoStack.length === 0;
+        forwardBtn.classList.toggle('is-disabled', state.redoStack.length === 0);
+
+        const canClearSelected =
+          state.selectedIndex !== null &&
+          !state.given[state.selectedIndex] &&
+          (state.board[state.selectedIndex] !== 0 || (state.notes[state.selectedIndex] && state.notes[state.selectedIndex].length > 0));
+        clearBtn.disabled = !canClearSelected;
+        clearBtn.classList.toggle('is-disabled', !canClearSelected);
+
+        // Notes / Pencil state
+        notesBtn.classList.toggle('is-pill-active', state.notesMode);
+        keypadPencilBtn.classList.toggle('is-active-key', state.notesMode);
+
+        const conflicts = computeConflicts();
+
+        // Compute rows and columns that contain the active number for subtle cross-highlighting
+        const peerRows = new Set();
+        const peerCols = new Set();
+        if (state.activeNumber !== null) {
+          for (let i = 0; i < 81; i++) {
+            if (state.board[i] === state.activeNumber) {
+              peerRows.add(Math.floor(i / 9));
+              peerCols.add(i % 9);
+            }
+          }
+        }
+
+        // Update all 81 cells
+        for (let idx = 0; idx < 81; idx++) {
+          const cell = cellEls[idx];
+          const val = state.board[idx];
+          const isGiven = state.given[idx];
+          const isSelected = (state.selectedIndex === idx);
+          const isMatched = (val !== 0 && state.activeNumber !== null && val === state.activeNumber);
+          const r = Math.floor(idx / 9);
+          const c = idx % 9;
+          const isPeer = (!isMatched && state.activeNumber !== null && (peerRows.has(r) || peerCols.has(c)));
+          const isError = conflicts.has(idx);
+
+          cell.classList.toggle('is-given', isGiven);
+          cell.classList.toggle('is-user', !isGiven && val !== 0);
+          cell.classList.toggle('is-peer', isPeer);
+          cell.classList.toggle('is-matched', isMatched);
+          cell.classList.toggle('is-selected-filled', isSelected && val !== 0);
+          cell.classList.toggle('is-selected-empty', isSelected && val === 0);
+          cell.classList.toggle('has-active-num', isSelected && val === 0 && state.activeNumber !== null);
+          cell.classList.toggle('is-error', isError);
+
+          if (val !== 0) {
+            if (cell.textContent !== String(val) || cell.firstElementChild) {
+              cell.textContent = String(val);
+            }
+          } else {
+            const cellNotes = state.notes[idx];
+            if (cellNotes && cellNotes.length > 0) {
+              let html = '<div class="notes-grid">';
+              for (let n = 1; n <= 9; n++) {
+                const hasNote = cellNotes.includes(n);
+                const hl = hasNote && state.activeNumber === n ? ' is-highlighted-note' : '';
+                html += `<span class="note-digit${hl}">${hasNote ? n : ''}</span>`;
+              }
+              html += '</div>';
+              cell.innerHTML = html;
+            } else if (cell.innerHTML !== '') {
+              cell.innerHTML = '';
+            }
+          }
+        }
+
+        // Update Keypad 1–9 active highlight & miniature 3x3 box completion dots
+        for (let num = 1; num <= 9; num++) {
+          const btn = keyBtns[num];
+          if (!btn) continue;
+
+          btn.classList.toggle('is-active-key', state.activeNumber === num);
+
+          const boxPresence = new Array(9).fill(false);
+          let totalCount = 0;
+
+          for (let i = 0; i < 81; i++) {
+            if (state.board[i] === num) {
+              totalCount++;
+              const r = Math.floor(i / 9);
+              const c = i % 9;
+              boxPresence[getBoxIndex(r, c)] = true;
+            }
+          }
+
+          btn.classList.toggle('is-completed', totalCount >= 9);
+
+          const dots = miniDots[num];
+          for (let b = 0; b < 9; b++) {
+            dots[b].classList.toggle('is-present', boxPresence[b]);
+          }
+        }
+
+        if (!state.isSolved && isValidSudokuBoard(state.board)) {
+          checkWinCondition();
+        }
+      }
+
+      // =========================================================================
+      // 5. TIMER, PERSISTENCE & MENU CONTROLS
+      // =========================================================================
+
+      function formatTime(secs) {
+        const m = Math.floor(secs / 60);
+        const s = secs % 60;
+        return `${m}:${s < 10 ? '0' : ''}${s}`;
+      }
+
+      function startTimer() {
+        stopTimer();
+        timerId = setInterval(() => {
+          if (!state.isSolved && menuModal.classList.contains('hidden')) {
+            state.elapsedSeconds++;
+            timerLabelEl.textContent = formatTime(state.elapsedSeconds);
+            if (state.elapsedSeconds % 5 === 0) saveState();
+          }
+        }, 1000);
+      }
+
+      function stopTimer() {
+        if (timerId !== null) {
+          clearInterval(timerId);
+          timerId = null;
+        }
+      }
+
+      function saveState() {
+        try {
+          const payload = {
+            difficulty: state.difficulty,
+            solution: state.solution,
+            given: state.given,
+            board: state.board,
+            notes: state.notes,
+            selectedIndex: state.selectedIndex,
+            activeNumber: state.activeNumber,
+            numberLock: state.numberLock,
+            inputMode: state.inputMode,
+            notesMode: state.notesMode,
+            darkMode: state.darkMode,
+            errorCheck: state.errorCheck,
+            elapsedSeconds: state.elapsedSeconds,
+            isSolved: state.isSolved
+          };
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+        } catch (err) {
+          // Ignore storage restrictions on restricted file:/// contexts
+        }
+      }
+
+      function loadSavedState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return false;
+          const parsed = JSON.parse(raw);
+          if (!parsed || !Array.isArray(parsed.board) || parsed.board.length !== 81) return false;
+          Object.assign(state, parsed);
+          state.undoStack = [];
+          state.redoStack = [];
+          return true;
+        } catch (err) {
+          return false;
+        }
+      }
+
+      function startNewGame(difficulty = state.difficulty) {
+        const { solution, puzzle } = generateInstantPuzzle(difficulty);
+        state.difficulty = difficulty;
+        state.solution = solution;
+        state.given = puzzle.map(v => v !== 0);
+        state.board = puzzle.slice();
+        state.notes = Array.from({ length: 81 }, () => []);
+        state.selectedIndex = null;
+        state.activeNumber = null;
+        state.numberLock = false;
+        state.isSolved = false;
+        state.elapsedSeconds = 0;
+        state.undoStack = [];
+        state.redoStack = [];
+
+        winModal.classList.add('hidden');
+        stopConfetti();
+        menuModal.classList.add('hidden');
+        updateMenuUI();
+        startTimer();
+        saveState();
+        renderAll();
+      }
+
+      function updateMenuUI() {
+        document.querySelectorAll('#difficultyList .modal-row').forEach(row => {
+          const check = row.querySelector('.diff-check');
+          if (check) {
+            check.style.display = (row.dataset.diff === state.difficulty) ? 'inline' : 'none';
+          }
+        });
+
+        const modeMap = {
+          smart: 'Smart Dual',
+          number: 'Number First',
+          cell: 'Cell First'
+        };
+        inputModeStatus.textContent = modeMap[state.inputMode] || 'Smart Dual';
+        errorCheckStatus.textContent = state.errorCheck ? 'On' : 'Off';
+      }
+
+      function attachEvents() {
+        // Bottom Toolbar
+        undoBtn.addEventListener('click', () => {
+          if (state.undoStack.length === 0) return;
+          state.redoStack.push({
+            board: state.board.slice(),
+            notes: state.notes.map(n => n.slice())
+          });
+          const prev = state.undoStack.pop();
+          state.board = prev.board;
+          state.notes = prev.notes;
+          saveState();
+          renderAll();
+        });
+
+        const stepForward = () => {
+          if (state.redoStack.length === 0) return;
+          state.undoStack.push({
+            board: state.board.slice(),
+            notes: state.notes.map(n => n.slice())
+          });
+          const next = state.redoStack.pop();
+          state.board = next.board;
+          state.notes = next.notes;
+          saveState();
+          renderAll();
+        };
+        redoBtn.addEventListener('click', stepForward);
+        forwardBtn.addEventListener('click', stepForward);
+
+        clearBtn.addEventListener('click', clearSelectedCell);
+
+        themeBtn.addEventListener('click', () => {
+          state.darkMode = !state.darkMode;
+          saveState();
+          renderAll();
+        });
+
+        let lastNotesTapTime = 0;
+        const handleNotesButton = () => {
+          const now = Date.now();
+          const isDoubleTap = (now - lastNotesTapTime) < 320;
+          lastNotesTapTime = now;
+
+          if (isDoubleTap) {
+            // Double-press unhighlights the cell/section and locks the number in place
+            state.selectedIndex = null;
+            state.activeNumber = null;
+            state.numberLock = false;
+            state.notesMode = false;
+            lastNotesTapTime = 0;
+            saveState();
+            renderAll();
+            return;
+          }
+
+          if (state.notesMode) {
+            // Turning off Notes mode also clears any highlighted note/number and lock
+            state.notesMode = false;
+            state.activeNumber = null;
+            state.numberLock = false;
+          } else if (state.activeNumber !== null) {
+            // Pressing the note icon when a number is highlighted deselects that highlighted number
+            state.selectedIndex = null;
+            state.activeNumber = null;
+            state.numberLock = false;
+          } else {
+            state.notesMode = true;
+          }
+          saveState();
+          renderAll();
+        };
+        notesBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          notesPopover.classList.toggle('hidden');
+        });
+        keypadPencilBtn.addEventListener('click', handleNotesButton);
+
+        document.addEventListener('click', (e) => {
+          if (!notesPopover.classList.contains('hidden') && !notesPopover.contains(e.target) && e.target !== notesBtn) {
+            notesPopover.classList.add('hidden');
+          }
+        });
+
+        // Menu Modal
+        menuBtn.addEventListener('click', () => {
+          updateMenuUI();
+          menuModal.classList.remove('hidden');
+        });
+
+        closeMenuBtn.addEventListener('click', () => {
+          menuModal.classList.add('hidden');
+        });
+
+        menuModal.addEventListener('click', (e) => {
+          if (e.target === menuModal) menuModal.classList.add('hidden');
+        });
+
+        document.querySelectorAll('#difficultyList .modal-row').forEach(row => {
+          row.addEventListener('click', () => {
+            startNewGame(row.dataset.diff);
+          });
+        });
+
+        toggleInputModeBtn.addEventListener('click', () => {
+          const order = ['smart', 'number', 'cell'];
+          state.inputMode = order[(order.indexOf(state.inputMode) + 1) % order.length];
+          state.numberLock = (state.inputMode === 'number' && state.activeNumber !== null);
+          updateMenuUI();
+          saveState();
+          renderAll();
+        });
+
+        toggleErrorCheckBtn.addEventListener('click', () => {
+          state.errorCheck = !state.errorCheck;
+          updateMenuUI();
+          saveState();
+          renderAll();
+        });
+
+        const fillAllCandidateNotes = () => {
+          pushUndo();
+          for (let idx = 0; idx < 81; idx++) {
+            if (state.board[idx] !== 0) {
+              state.notes[idx] = [];
+              continue;
+            }
+            const r = Math.floor(idx / 9);
+            const c = idx % 9;
+            const b = getBoxIndex(r, c);
+            const used = new Set();
+
+            for (let j = 0; j < 81; j++) {
+              if (state.board[j] === 0) continue;
+              const jr = Math.floor(j / 9);
+              const jc = j % 9;
+              if (jr === r || jc === c || getBoxIndex(jr, jc) === b) {
+                used.add(state.board[j]);
+              }
+            }
+
+            const candidates = [];
+            for (let n = 1; n <= 9; n++) {
+              if (!used.has(n)) candidates.push(n);
+            }
+            state.notes[idx] = candidates;
+          }
+          menuModal.classList.add('hidden');
+          notesPopover.classList.add('hidden');
+          saveState();
+          renderAll();
+        };
+        autoNotesBtn.addEventListener('click', fillAllCandidateNotes);
+        notesPopoverFillBtn.addEventListener('click', fillAllCandidateNotes);
+
+        hintBtn.addEventListener('click', () => {
+          let targetIdx = state.selectedIndex;
+          if (targetIdx === null || state.board[targetIdx] === state.solution[targetIdx]) {
+            targetIdx = state.board.findIndex((val, i) => val !== state.solution[i]);
+          }
+          if (targetIdx !== -1) {
+            pushUndo();
+            const correctDigit = state.solution[targetIdx];
+            state.selectedIndex = targetIdx;
+            state.activeNumber = correctDigit;
+            state.board[targetIdx] = correctDigit;
+            state.notes[targetIdx] = [];
+            clearPeerNotes(targetIdx, correctDigit);
+            checkWinCondition();
+          }
+          menuModal.classList.add('hidden');
+          saveState();
+          renderAll();
+        });
+
+        restartBoardBtn.addEventListener('click', () => {
+          pushUndo();
+          for (let i = 0; i < 81; i++) {
+            if (!state.given[i]) state.board[i] = 0;
+            state.notes[i] = [];
+          }
+          state.selectedIndex = null;
+          state.activeNumber = null;
+          state.numberLock = false;
+          state.isSolved = false;
+          state.elapsedSeconds = 0;
+          menuModal.classList.add('hidden');
+          startTimer();
+          saveState();
+          renderAll();
+        });
+
+        // Win Modal
+        winNewGameBtn.addEventListener('click', () => startNewGame(state.difficulty));
+        winCloseBtn.addEventListener('click', () => {
+          winModal.classList.add('hidden');
+          stopConfetti();
+        });
+
+        // Physical Keyboard Support (1-9, Backspace/Delete, Arrow keys, N for Notes, Escape to deselect)
+        window.addEventListener('keydown', (e) => {
+          if (!menuModal.classList.contains('hidden')) {
+            if (e.key === 'Escape') menuModal.classList.add('hidden');
+            return;
+          }
+
+          if (e.key === 'Escape') {
+            state.activeNumber = null;
+            state.numberLock = false;
+            state.notesMode = false;
+            saveState();
+            renderAll();
+            return;
+          }
+
+          if (e.key >= '1' && e.key <= '9') {
+            e.preventDefault();
+            handleNumberPress(parseInt(e.key, 10));
+            return;
+          }
+
+          if (e.key === 'Backspace' || e.key === 'Delete' || e.key === '0') {
+            if (state.selectedIndex !== null && !state.given[state.selectedIndex]) {
+              e.preventDefault();
+              clearSelectedCell();
+            }
+            return;
+          }
+
+          if (e.key === 'n' || e.key === 'N') {
+            e.preventDefault();
+            handleNotesButton();
+            return;
+          }
+
+          if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
+            e.preventDefault();
+            let idx = state.selectedIndex !== null ? state.selectedIndex : 0;
+            let r = Math.floor(idx / 9);
+            let c = idx % 9;
+            if (e.key === 'ArrowUp') r = (r + 8) % 9;
+            if (e.key === 'ArrowDown') r = (r + 1) % 9;
+            if (e.key === 'ArrowLeft') c = (c + 8) % 9;
+            if (e.key === 'ArrowRight') c = (c + 1) % 9;
+            state.selectedIndex = r * 9 + c;
+            state.numberLock = false;
+            if (state.board[state.selectedIndex] !== 0) {
+              state.activeNumber = state.board[state.selectedIndex];
+            }
+            saveState();
+            renderAll();
+          }
+        });
+      }
+
+      // =========================================================================
+      // 6. BOOTSTRAP IMMEDIATELY ON LOAD
+      // =========================================================================
+
+      function init() {
+        buildDOMOnce();
+        attachEvents();
+        if (loadSavedState()) {
+          updateMenuUI();
+          if (!state.isSolved) startTimer();
+          renderAll();
+        } else {
+          startNewGame('Easy');
+        }
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+      } else {
+        init();
+      }
+    })();
+  </script>
+</body>
+</html>
