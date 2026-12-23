@@ -40,7 +40,7 @@
       --cell-user-text: #2563eb;
 
       /* Matching Number Highlight (Charcoal #484A4C with White Text) */
-      --cell-match-bg: #484a4c;
+      --cell-match-bg: #bfdbfe;
       --cell-match-text: #ffffff;
 
       /* Selected Cell Highlight */
@@ -85,22 +85,22 @@
       --bg-app: #121417;
       --bg-header: #0d0f12;
       --text-header-muted: #9aa0a6;
-      --accent-teal: #3b82f6;
-      --accent-teal-dark: #2563eb;
+      --accent-teal: #325AEC;
+      --accent-teal-dark: #2547c7;
 
       /* Checkerboard 3x3 Box Shades in Dark Mode (Box 1 dark, Box 2 lighter) */
       --box-light-bg: #181b20;
       --box-dark-bg: #282c34;
 
       --cell-given-text: #e6e9ef;
-      --cell-user-text: #60a5fa;
+      --cell-user-text: #325AEC;
 
-      --cell-match-bg: #4a4f56;
+      --cell-match-bg: rgba(50, 90, 236, 0.18);
       --cell-match-text: #ffffff;
 
-      --cell-selected-bg: #1e3a8a;
-      --cell-selected-text: #ffffff;
-      --cell-selected-empty-bg: rgba(59, 130, 246, 0.12);
+      --cell-selected-bg: #325AEC;
+      --cell-selected-text: #c9cfd9;
+      --cell-selected-empty-bg: rgba(50, 90, 236, 0.08);
 
       /* Keep row/column highlight aligned with dark checkerboard shading */
       --cell-peer-light-bg: #181b20;
@@ -110,7 +110,7 @@
       --cell-error-text: #ff7b7b;
 
       --grid-line-thin: #34383f;
-      --grid-line-thick: #9aa0aa;
+      --grid-line-thick: #525866;
       --grid-line-outer: #202328;
 
       --keypad-bg: #111316;
@@ -127,7 +127,7 @@
       --modal-subtext: #9aa0a6;
       --modal-border: #31353c;
       --modal-hover: #292d34;
-      --note-text: #60a5fa;
+      --note-text: #325AEC;
     }
 
     /* Outer viewport centering */
@@ -169,7 +169,7 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 10px 14px 8px 14px;
+      padding: 18px 14px 8px 14px;
       background-color: var(--bg-header);
       color: var(--text-header-muted);
       flex-shrink: 0;
@@ -207,7 +207,12 @@
     /* 9x9 Sudoku Grid */
     .board-wrapper {
       width: 100%;
-      flex-shrink: 0;
+      flex: 1 1 auto;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 6px;
     }
 
     .sudoku-grid {
@@ -215,6 +220,7 @@
       grid-template-columns: repeat(9, 1fr);
       grid-template-rows: repeat(9, 1fr);
       width: 100%;
+      max-height: 100%;
       aspect-ratio: 1 / 1;
       border-top: 3px solid var(--grid-line-outer);
       border-bottom: 3px solid var(--grid-line-outer);
@@ -229,7 +235,7 @@
       background-color: var(--box-light-bg);
       color: var(--cell-user-text);
       font-size: clamp(20px, 6vw, 27px);
-      font-weight: 500;
+      font-weight: 400;
       line-height: 1;
       cursor: pointer;
       border-right: 1px solid var(--grid-line-thin);
@@ -267,21 +273,29 @@
     /* Given (Clue) vs User-Entered Number Styling */
     .sudoku-cell.is-given {
       color: var(--cell-given-text);
-      font-weight: 600;
+      font-weight: 400;
     }
     .sudoku-cell.is-user {
       color: var(--cell-user-text);
-      font-weight: 500;
+      font-weight: 400;
     }
 
-    /* Barely-there, dark, see-through blue cross-highlight along rows & columns of matching numbers */
+    /* Whisper-subtle blue cross-highlight along rows & columns of matching numbers */
     .sudoku-cell.is-peer.box-shade-light {
       background-color: var(--box-light-bg);
-      background-image: linear-gradient(rgba(23, 52, 118, 0.08), rgba(23, 52, 118, 0.08));
+      background-image: linear-gradient(rgba(37, 99, 235, 0.04), rgba(37, 99, 235, 0.04));
     }
     .sudoku-cell.is-peer.box-shade-dark {
       background-color: var(--box-dark-bg);
-      background-image: linear-gradient(rgba(23, 52, 118, 0.08), rgba(23, 52, 118, 0.08));
+      background-image: linear-gradient(rgba(37, 99, 235, 0.04), rgba(37, 99, 235, 0.04));
+    }
+    .dark-theme .sudoku-cell.is-peer.box-shade-light {
+      background-color: var(--box-light-bg);
+      background-image: linear-gradient(rgba(50, 90, 236, 0.035), rgba(50, 90, 236, 0.035));
+    }
+    .dark-theme .sudoku-cell.is-peer.box-shade-dark {
+      background-color: var(--box-dark-bg);
+      background-image: linear-gradient(rgba(50, 90, 236, 0.035), rgba(50, 90, 236, 0.035));
     }
 
     /* Matching Number Highlight across the Grid: keep numeral color so given vs user-placed stays clear */
@@ -289,8 +303,15 @@
       background-color: var(--cell-match-bg) !important;
       background-image: none !important;
     }
+    .dark-theme .sudoku-cell.is-matched {
+      background-color: rgba(50, 90, 236, 0.14) !important;
+      background-image: none !important;
+    }
     .sudoku-cell.is-matched.is-given {
       color: var(--cell-given-text) !important;
+    }
+    .dark-theme .sudoku-cell.is-matched.is-given {
+      color: #ffffff !important;
     }
     .sudoku-cell.is-matched.is-user {
       color: var(--cell-user-text) !important;
@@ -307,6 +328,16 @@
       background-color: var(--cell-selected-empty-bg) !important;
       background-image: none !important;
       box-shadow: inset 0 0 0 2px var(--accent-teal);
+    }
+    .sudoku-cell.is-selected-empty.has-active-num {
+      background-color: var(--box-light-bg) !important;
+      background-image: none !important;
+      box-shadow: inset 0 0 0 2px #ffffff;
+    }
+    .sudoku-cell.box-shade-dark.is-selected-empty.has-active-num {
+      background-color: var(--box-dark-bg) !important;
+      background-image: none !important;
+      box-shadow: inset 0 0 0 2px #ffffff;
     }
 
     /* Conflict / Duplicate Highlight */
@@ -341,10 +372,11 @@
     }
 
     .note-digit.is-highlighted-note {
-      background-color: var(--accent-teal);
-      color: #ffffff;
-      border-radius: 2px;
+      background-color: rgba(255, 255, 255, 0.16);
+      color: #ffffff !important;
+      border-radius: 3px;
       font-weight: 700;
+      font-size: clamp(10px, 2.7vw, 13px);
     }
 
     /* Oversized 2-Row x 5-Column Number Keypad Flush Below Grid */
@@ -353,10 +385,11 @@
       grid-template-columns: repeat(5, 1fr);
       grid-template-rows: repeat(2, 1fr);
       width: 100%;
-      flex: 1;
-      min-height: 162px;
+      flex: 0 0 auto;
+      height: 118px;
       background-color: var(--keypad-border);
       gap: 1px;
+      border-top: 1px solid var(--keypad-border);
       border-bottom: 1px solid var(--keypad-border);
     }
 
@@ -396,10 +429,10 @@
     }
 
     .key-numeral {
-      font-size: clamp(32px, 9.2vw, 44px);
+      font-size: clamp(26px, 7.2vw, 34px);
       font-weight: 400;
       line-height: 1;
-      margin-top: 6px;
+      margin-top: 8px;
     }
 
     /* Miniature 3x3 Box Completion Indicator in Top-Left of Keys 1–9 */
@@ -449,10 +482,12 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      height: 44px;
-      padding: 0 10px;
+      min-height: 44px;
+      padding: 4px 10px calc(6px + env(safe-area-inset-bottom, 0px)) 10px;
       background-color: var(--footer-bg);
       flex-shrink: 0;
+      position: relative;
+      z-index: 5;
     }
 
     .footer-group {
@@ -465,9 +500,9 @@
       background: none;
       border: none;
       margin: 0;
-      padding: 6px 7px;
+      padding: 6px 5px;
       font-family: inherit;
-      font-size: 14.5px;
+      font-size: 13.5px;
       font-weight: 400;
       color: var(--accent-teal);
       cursor: pointer;
@@ -487,14 +522,14 @@
       background-color: rgba(59, 130, 246, 0.18);
     }
 
-    /* Celebration Confetti Canvas */
+    /* Celebration Confetti Canvas (full-screen phone overlay) */
     #confettiCanvas {
-      position: absolute;
+      position: fixed;
       inset: 0;
-      width: 100%;
-      height: 100%;
+      width: 100vw;
+      height: 100vh;
       pointer-events: none;
-      z-index: 50;
+      z-index: 9999;
     }
 
     /* Victory Modal Pop & Checkmark Pulse */
@@ -528,7 +563,7 @@
       animation: badgeGlow 1.8s ease-in-out infinite;
     }
 
-    /* Modals */
+    /* Modals (iPhone Frosted Glass) */
     .modal-backdrop {
       position: absolute;
       inset: 0;
@@ -537,7 +572,9 @@
       align-items: flex-end;
       justify-content: center;
       padding: 12px;
-      background-color: rgba(0, 0, 0, 0.48);
+      background-color: rgba(0, 0, 0, 0.28);
+      -webkit-backdrop-filter: blur(4px);
+      backdrop-filter: blur(4px);
     }
     .modal-backdrop.is-center {
       align-items: center;
@@ -551,11 +588,43 @@
       max-width: 365px;
       max-height: 88%;
       overflow-y: auto;
-      background-color: var(--modal-bg);
+      background-color: rgba(255, 255, 255, 0.72);
+      -webkit-backdrop-filter: blur(26px) saturate(180%);
+      backdrop-filter: blur(26px) saturate(180%);
       color: var(--modal-text);
-      border: 1px solid var(--modal-border);
-      border-radius: 18px;
-      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.42);
+      border: 1px solid rgba(255, 255, 255, 0.55);
+      border-radius: 22px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.65);
+    }
+
+    .dark-theme .modal-card {
+      background-color: rgba(28, 30, 36, 0.68);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    /* Compact Notes Frosted Glass Popover */
+    .notes-popover {
+      position: absolute;
+      right: 10px;
+      bottom: 50px;
+      z-index: 45;
+      min-width: 210px;
+      background-color: rgba(255, 255, 255, 0.78);
+      -webkit-backdrop-filter: blur(24px) saturate(180%);
+      backdrop-filter: blur(24px) saturate(180%);
+      border: 1px solid rgba(255, 255, 255, 0.6);
+      border-radius: 16px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.65);
+      overflow: hidden;
+    }
+    .dark-theme .notes-popover {
+      background-color: rgba(28, 30, 36, 0.74);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+    .notes-popover.hidden {
+      display: none !important;
     }
 
     .modal-header {
@@ -679,12 +748,7 @@
           <span class="key-numeral">9</span>
         </button>
         <button type="button" id="keypadPencilBtn" class="key-btn" aria-label="Toggle Notes Mode">
-          <div class="mini-notes-legend" aria-hidden="true">
-            <span>1</span><span>2</span><span>3</span>
-            <span>4</span><span>5</span><span>6</span>
-            <span>7</span><span>8</span><span>9</span>
-          </div>
-          <svg width="30" height="30" viewBox="0 0 24 24" fill="currentColor" style="margin-top:8px;">
+          <svg width="30" height="30" viewBox="0 0 24 24" fill="currentColor">
             <path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1.003 1.003 0 0 0 0-1.42l-2.34-2.34a1.003 1.003 0 0 0-1.42 0l-1.83 1.83 3.75 3.75 1.84-1.82z"/>
           </svg>
         </button>
@@ -700,8 +764,17 @@
         <div class="footer-group">
           <button id="themeBtn" type="button" class="footer-btn">Dark</button>
           <button id="notesBtn" type="button" class="footer-btn">Notes</button>
+          <button id="forwardBtn" type="button" class="footer-btn is-disabled" disabled>Forward</button>
         </div>
       </footer>
+
+      <!-- Notes Popover (Only shows Fill All Candidate Notes) -->
+      <div id="notesPopover" class="notes-popover hidden" role="menu" aria-label="Notes Options">
+        <button id="notesPopoverFillBtn" type="button" class="modal-row" style="padding:12px 16px;">
+          <span>Fill All Candidate Notes</span>
+          <span style="color:var(--accent-teal);font-size:14px;font-weight:500;">Fill</span>
+        </button>
+      </div>
 
       <!-- Menu Sheet -->
       <div id="menuModal" class="modal-backdrop hidden">
@@ -875,9 +948,12 @@
       const timerLabelEl = document.getElementById('timerLabel');
       const undoBtn = document.getElementById('undoBtn');
       const redoBtn = document.getElementById('redoBtn');
+      const forwardBtn = document.getElementById('forwardBtn');
       const clearBtn = document.getElementById('clearBtn');
       const themeBtn = document.getElementById('themeBtn');
       const notesBtn = document.getElementById('notesBtn');
+      const notesPopover = document.getElementById('notesPopover');
+      const notesPopoverFillBtn = document.getElementById('notesPopoverFillBtn');
       const keypadPencilBtn = document.getElementById('keypadPencilBtn');
       const menuBtn = document.getElementById('menuBtn');
       const menuModal = document.getElementById('menuModal');
@@ -896,6 +972,43 @@
       const autoNotesBtn = document.getElementById('autoNotesBtn');
       const hintBtn = document.getElementById('hintBtn');
       const restartBoardBtn = document.getElementById('restartBoardBtn');
+
+      // =========================================================================
+      // 0. HAPTIC / BUZZ FEEDBACK (iPhone Safari + Android)
+      // =========================================================================
+      const hapticLabel = (() => {
+        const lbl = document.createElement('label');
+        lbl.setAttribute('aria-hidden', 'true');
+        lbl.style.cssText = 'position:fixed;left:-9999px;top:-9999px;width:0;height:0;opacity:0;pointer-events:none;';
+        const inp = document.createElement('input');
+        inp.type = 'checkbox';
+        inp.setAttribute('switch', '');
+        lbl.appendChild(inp);
+        document.body.appendChild(lbl);
+        return lbl;
+      })();
+
+      function triggerHaptic(pattern = 'soft') {
+        try {
+          if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+            if (pattern === 'win') {
+              navigator.vibrate([30, 40, 40, 40, 60, 50, 90]);
+            } else {
+              navigator.vibrate(10);
+            }
+            return;
+          }
+          // iOS Safari 17.4+ native Taptic Engine micro-buzz via <input type="checkbox" switch>
+          if (pattern === 'win') {
+            const delays = [0, 80, 160, 260, 380, 520];
+            delays.forEach(d => setTimeout(() => { try { hapticLabel.click(); } catch (_) {} }, d));
+          } else {
+            hapticLabel.click();
+          }
+        } catch (_) {
+          // Silently ignore if device/browser blocks haptics
+        }
+      }
 
       // =========================================================================
       // 1. NO-GUESS LOGICAL SUDOKU GENERATOR (UNIQUE SOLUTION + NO GAMBLING)
@@ -1307,9 +1420,38 @@
         renderAll();
       }
 
+      let lastKeypadTapNum = null;
+      let lastKeypadTapTime = 0;
+
       function handleNumberPress(num) {
+        triggerHaptic('soft');
         const alreadyActive = (state.activeNumber === num);
         const idx = state.selectedIndex;
+        const now = Date.now();
+        const isDoubleTap = (lastKeypadTapNum === num && (now - lastKeypadTapTime) < 320);
+        lastKeypadTapNum = num;
+        lastKeypadTapTime = now;
+
+        // If an editable cell is currently selected:
+        if (idx !== null && !state.given[idx]) {
+          // Double-tap keeps the placed number on the grid and unhighlights it
+          if (isDoubleTap && state.board[idx] === num) {
+            state.selectedIndex = null;
+            state.activeNumber = null;
+            state.numberLock = false;
+            lastKeypadTapNum = null;
+            lastKeypadTapTime = 0;
+            saveState();
+            renderAll();
+            return;
+          }
+          state.activeNumber = num;
+          placeOrToggleDigit(idx, num);
+          state.numberLock = false;
+          saveState();
+          renderAll();
+          return;
+        }
 
         // If no editable cell is selected and this number is already highlighted, deselect it
         if (alreadyActive && (idx === null || state.given[idx])) {
@@ -1326,15 +1468,6 @@
         if (state.inputMode === 'number') {
           state.selectedIndex = null;
           state.numberLock = true;
-          saveState();
-          renderAll();
-          return;
-        }
-
-        // If an editable cell is currently selected:
-        if (idx !== null && !state.given[idx]) {
-          placeOrToggleDigit(idx, num);
-          state.numberLock = false;
           saveState();
           renderAll();
           return;
@@ -1390,23 +1523,22 @@
         if (!confettiCanvas) return;
         stopConfetti();
 
-        const rect = appEl.getBoundingClientRect();
         const dpr = window.devicePixelRatio || 1;
-        confettiCanvas.width = rect.width * dpr;
-        confettiCanvas.height = rect.height * dpr;
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        confettiCanvas.width = w * dpr;
+        confettiCanvas.height = h * dpr;
         const ctx = confettiCanvas.getContext('2d');
         ctx.scale(dpr, dpr);
 
-        const w = rect.width;
-        const h = rect.height;
         const palette = [
           '#1e8899', '#38bcd4', '#ffd166', '#ff6b6b',
           '#06d6a0', '#a78bfa', '#f472b6', '#ffffff'
         ];
         const shapes = ['rect', 'circle', 'strip'];
 
-        // Spawn two side-cannon bursts + a top shower
-        for (let i = 0; i < 140; i++) {
+        // Full-screen celebration: side cannons + top shower all over the phone
+        for (let i = 0; i < 220; i++) {
           const fromSide = i < 90;
           const isLeft = i % 2 === 0;
           const x = fromSide ? (isLeft ? 10 : w - 10) : Math.random() * w;
@@ -1525,6 +1657,7 @@
         saveState();
         winSummaryText.textContent = `Completed ${state.difficulty} in ${formatTime(state.elapsedSeconds)}`;
         winModal.classList.remove('hidden');
+        triggerHaptic('win');
         launchConfetti();
         return true;
       }
@@ -1551,6 +1684,8 @@
         undoBtn.classList.toggle('is-disabled', state.undoStack.length === 0);
         redoBtn.disabled = state.redoStack.length === 0;
         redoBtn.classList.toggle('is-disabled', state.redoStack.length === 0);
+        forwardBtn.disabled = state.redoStack.length === 0;
+        forwardBtn.classList.toggle('is-disabled', state.redoStack.length === 0);
 
         const canClearSelected =
           state.selectedIndex !== null &&
@@ -1595,6 +1730,7 @@
           cell.classList.toggle('is-matched', isMatched);
           cell.classList.toggle('is-selected-filled', isSelected && val !== 0);
           cell.classList.toggle('is-selected-empty', isSelected && val === 0);
+          cell.classList.toggle('has-active-num', isSelected && val === 0 && state.activeNumber !== null);
           cell.classList.toggle('is-error', isError);
 
           if (val !== 0) {
@@ -1773,7 +1909,7 @@
           renderAll();
         });
 
-        redoBtn.addEventListener('click', () => {
+        const stepForward = () => {
           if (state.redoStack.length === 0) return;
           state.undoStack.push({
             board: state.board.slice(),
@@ -1784,7 +1920,9 @@
           state.notes = next.notes;
           saveState();
           renderAll();
-        });
+        };
+        redoBtn.addEventListener('click', stepForward);
+        forwardBtn.addEventListener('click', stepForward);
 
         clearBtn.addEventListener('click', clearSelectedCell);
 
@@ -1794,7 +1932,24 @@
           renderAll();
         });
 
+        let lastNotesTapTime = 0;
         const handleNotesButton = () => {
+          const now = Date.now();
+          const isDoubleTap = (now - lastNotesTapTime) < 320;
+          lastNotesTapTime = now;
+
+          if (isDoubleTap) {
+            // Double-press unhighlights the cell/section and locks the number in place
+            state.selectedIndex = null;
+            state.activeNumber = null;
+            state.numberLock = false;
+            state.notesMode = false;
+            lastNotesTapTime = 0;
+            saveState();
+            renderAll();
+            return;
+          }
+
           if (state.notesMode) {
             // Turning off Notes mode also clears any highlighted note/number and lock
             state.notesMode = false;
@@ -1802,6 +1957,7 @@
             state.numberLock = false;
           } else if (state.activeNumber !== null) {
             // Pressing the note icon when a number is highlighted deselects that highlighted number
+            state.selectedIndex = null;
             state.activeNumber = null;
             state.numberLock = false;
           } else {
@@ -1810,8 +1966,17 @@
           saveState();
           renderAll();
         };
-        notesBtn.addEventListener('click', handleNotesButton);
+        notesBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          notesPopover.classList.toggle('hidden');
+        });
         keypadPencilBtn.addEventListener('click', handleNotesButton);
+
+        document.addEventListener('click', (e) => {
+          if (!notesPopover.classList.contains('hidden') && !notesPopover.contains(e.target) && e.target !== notesBtn) {
+            notesPopover.classList.add('hidden');
+          }
+        });
 
         // Menu Modal
         menuBtn.addEventListener('click', () => {
@@ -1849,7 +2014,7 @@
           renderAll();
         });
 
-        autoNotesBtn.addEventListener('click', () => {
+        const fillAllCandidateNotes = () => {
           pushUndo();
           for (let idx = 0; idx < 81; idx++) {
             if (state.board[idx] !== 0) {
@@ -1877,9 +2042,12 @@
             state.notes[idx] = candidates;
           }
           menuModal.classList.add('hidden');
+          notesPopover.classList.add('hidden');
           saveState();
           renderAll();
-        });
+        };
+        autoNotesBtn.addEventListener('click', fillAllCandidateNotes);
+        notesPopoverFillBtn.addEventListener('click', fillAllCandidateNotes);
 
         hintBtn.addEventListener('click', () => {
           let targetIdx = state.selectedIndex;
