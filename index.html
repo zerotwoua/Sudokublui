@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Sudoku ′</title>
   <style>
     /* Reset & native iOS / Windows system font stack (zero external dependencies so file:/// loads in <1ms) */
@@ -169,7 +169,7 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 18px 14px 8px 14px;
+      padding: calc(30px + env(safe-area-inset-top, 0px)) 14px 10px 14px;
       background-color: var(--bg-header);
       color: var(--text-header-muted);
       flex-shrink: 0;
@@ -210,9 +210,9 @@
       flex: 1 1 auto;
       min-height: 0;
       display: flex;
-      align-items: center;
+      align-items: stretch;
       justify-content: center;
-      margin-bottom: 6px;
+      margin-bottom: 0;
     }
 
     .sudoku-grid {
@@ -220,8 +220,7 @@
       grid-template-columns: repeat(9, 1fr);
       grid-template-rows: repeat(9, 1fr);
       width: 100%;
-      max-height: 100%;
-      aspect-ratio: 1 / 1;
+      height: 100%;
       border-top: 3px solid var(--grid-line-outer);
       border-bottom: 3px solid var(--grid-line-outer);
       background-color: var(--grid-line-thin);
@@ -483,7 +482,7 @@
       align-items: center;
       justify-content: space-between;
       min-height: 44px;
-      padding: 4px 10px calc(6px + env(safe-area-inset-bottom, 0px)) 10px;
+      padding: 8px 10px calc(22px + env(safe-area-inset-bottom, 0px)) 10px;
       background-color: var(--footer-bg);
       flex-shrink: 0;
       position: relative;
